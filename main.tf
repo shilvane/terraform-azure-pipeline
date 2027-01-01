@@ -7,8 +7,8 @@ terraform {
   }
   backend "azurerm" {
     resource_group_name = "rg-tfstate"
-    container_name = "tfstate"
-    key = "dev.terraform.tfstate"
+    container_name      = "tfstate"
+    key                 = "dev.terraform.tfstate"
   }
 }
 
