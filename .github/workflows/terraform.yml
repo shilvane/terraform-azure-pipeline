@@ -1,0 +1,41 @@
+name: Terraform
+
+on:
+    pull_request:
+        branches: [main]
+    push:
+        branches: [main]
+permissions:
+    id-token: write
+    contents: read
+
+concurrency: terraform-dev
+
+env:
+    ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+    ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+    ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    ARM_USE_OIDC: "true"
+    ARM_USE_AZUREAD: "true"
+
+jobs:
+    plan:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - uses: hashicorp/setup-terraform@v4
+            - run: terraform fmt -check
+            - run: terraform init -backend-config="storage_account_name=${{ vars.TF_STATE_SA }}"
+            - run: terraform validate
+            - run: terraform plan 
+
+    apply:
+        needs: plan
+        if: github.event_name == 'push'
+        runs-on: ubuntu-latest
+        environment: production
+        steps:
+            - uses: actions/checkout@v6
+            - uses: hashicorp/setup-terraform@v4
+            - run: terraform init -backend-config="storage_account_name=${{ vars.TF_STATE_SA }}"
+            - run: terraform apply -auto-approve
